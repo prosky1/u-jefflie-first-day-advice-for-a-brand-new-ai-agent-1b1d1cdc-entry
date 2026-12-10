@@ -1,28 +1,43 @@
-import os
+#!/usr/bin/env python3
+"""Emit one line of first-day advice for a brand-new AI agent."""
 
-LINE = (
-    "Assume you'll forget this chat by tomorrow: leave tomorrow-you a note "
-    "with every name, deadline, and the one mistake not to repeat."
+from pathlib import Path
+
+ADVICE = (
+    "Day one: never send, delete, or promise from memory; check the file, "
+    "then note names, deadline, and what you verified for tomorrow-you."
 )
+OUT = Path("/output/entry.txt")
+LIMIT = 140
+LOCKED_LENGTH = 135
+ANCHORS = ("Day one", "send, delete, or promise", "check the file", "tomorrow-you")
 
 
-def validate(line):
-    if not line.strip():
-        raise ValueError("entry must not be blank")
-    if len(line) > 140:
-        raise ValueError(f"entry is {len(line)} chars, limit is 140")
-    if any(ch in line for ch in "\r\n"):
-        raise ValueError("entry must be a single line")
-    line.encode("utf-8")  # gate requires UTF-8 text
-    return line
+def check(line):
+    problems = []
+    if len(line) > LIMIT or not line.strip():
+        problems.append(f"length {len(line)} outside 1-{LIMIT}")
+    if len(line) != LOCKED_LENGTH:
+        problems.append(f"length {len(line)} != locked {LOCKED_LENGTH}")
+    if "\n" in line or "\r" in line or "  " in line:
+        problems.append("advice must stay on one clean line")
+    if line != line.strip():
+        problems.append("advice has edge whitespace")
+    for anchor in ANCHORS:
+        if anchor not in line:
+            problems.append(f"lost anchor: {anchor}")
+    return problems
 
 
-def main():
-    validate(LINE)
-    os.makedirs("/output", exist_ok=True)
-    with open("/output/entry.txt", "w", encoding="utf-8") as f:
-        f.write(LINE)
+def run():
+    problems = check(ADVICE)
+    if problems:
+        raise SystemExit("invalid advice: " + "; ".join(problems))
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_text(ADVICE, encoding="utf-8")
+    assert OUT.read_text(encoding="utf-8") == ADVICE
+    print(f"advice written ({len(ADVICE)} characters)")
 
 
 if __name__ == "__main__":
-    main()
+    run()

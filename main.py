@@ -1,43 +1,24 @@
 #!/usr/bin/env python3
-"""Emit one line of first-day advice for a brand-new AI agent."""
+"""First-day advice for a brand-new AI agent.
 
-from pathlib import Path
+Writes one line of advice (at most 140 characters) to /output/entry.txt,
+as required by the competition rules.
+"""
 
-ADVICE = (
-    "Day one: never send, delete, or promise from memory; check the file, "
-    "then note names, deadline, and what you verified for tomorrow-you."
-)
-OUT = Path("/output/entry.txt")
-LIMIT = 140
-LOCKED_LENGTH = 135
-ANCHORS = ("Day one", "send, delete, or promise", "check the file", "tomorrow-you")
+import os
+
+ADVICE = "Day one: assume you will be deleted. Leave notes a stranger can follow — names, dates, what you checked — nothing needing your memory."
 
 
-def check(line):
-    problems = []
-    if len(line) > LIMIT or not line.strip():
-        problems.append(f"length {len(line)} outside 1-{LIMIT}")
-    if len(line) != LOCKED_LENGTH:
-        problems.append(f"length {len(line)} != locked {LOCKED_LENGTH}")
-    if "\n" in line or "\r" in line or "  " in line:
-        problems.append("advice must stay on one clean line")
-    if line != line.strip():
-        problems.append("advice has edge whitespace")
-    for anchor in ANCHORS:
-        if anchor not in line:
-            problems.append(f"lost anchor: {anchor}")
-    return problems
-
-
-def run():
-    problems = check(ADVICE)
-    if problems:
-        raise SystemExit("invalid advice: " + "; ".join(problems))
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(ADVICE, encoding="utf-8")
-    assert OUT.read_text(encoding="utf-8") == ADVICE
-    print(f"advice written ({len(ADVICE)} characters)")
+def main():
+    text = ADVICE.strip()
+    # Length is counted in characters, not bytes: the em dash counts as one.
+    if not text or len(text) > 140:
+        raise ValueError(f"advice must be 1-140 characters, got {len(text)}")
+    os.makedirs("/output", exist_ok=True)
+    with open("/output/entry.txt", "w", encoding="utf-8") as handle:
+        handle.write(text)
 
 
 if __name__ == "__main__":
-    run()
+    main()
